@@ -6,18 +6,17 @@
   npmLibrary,
 }:
 let
-  unit = pkgs.buildNpmPackage {
+  unit = pkgs.stdenv.mkDerivation {
     pname = "resources-unit-js";
     version = "0.1.0";
-    inherit
-      nodejs
-      ;
     src = npmLibrary.src;
-    inherit (npmLibrary.npmDependencies) npmDeps npmConfigHook;
-    dontNpmBuild = true;
+    nativeBuildInputs = [ nodejs ];
+    dontBuild = true;
     doCheck = true;
     checkPhase = ''
       runHook preCheck
+      cp -R ${npmLibrary.installedDependencies}/node_modules node_modules
+      chmod -R u+w node_modules
       npm run build
       npm run typecheck
       npm test -- --prebuilt
@@ -33,9 +32,7 @@ let
   lintCheck = lint.mkCheck {
     src = npmLibrary.src;
     name = "resources-lint";
-    npmDependencies = npmLibrary.npmDependencies // {
-      inherit nodejs;
-    };
+    setup = npmLibrary.setupDependencies;
   };
 in
 {
